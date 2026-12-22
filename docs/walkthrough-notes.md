@@ -1,0 +1,42 @@
+# AI Walkthrough Notes — Tomato Live
+
+Interview prep sheet (50% of total score = 20-minute walkthrough). Update with exact Java class/method names after every slice closes.
+
+## 3-Line Submission Blurb Draft (≤ 600 chars — Interview Starts Here!)
+> *(Refine on Day 5 with real simulator numbers & live latency.)*  
+> Tomato Live is a single-city food delivery backend handling order lifecycle, async rider dispatch, live SSE tracking with ETA, signed payment webhooks, and grounded AI support. Built as a modular Java 21 + Spring Boot 3.4 monolith with PostgreSQL 16 (row locks, partial unique indexes, DB-clock offer expiry), Redis 7 (GEO, offline ZSET, Streams, Pub/Sub, rate limiting), and Testcontainers race tests. Next, I would shard Redis GEO by city zone, add multi-order route batching and surge pricing, and split dispatch workers horizontally.
+
+## Core Judge Questions (Know Cold)
+
+### 1. How do you prevent double assignment under concurrency?
+- `ACCEPTED -> READY` publishes to Redis Stream `stream:dispatch` (never assigns inline).
+- Partial unique index `uq_dispatch_one_pending_per_order` prevents parallel workers from creating duplicate active offers.
+- `acceptOffer(...)` *(class/method added on Day 3)* runs in **one PostgreSQL transaction**, locking rows in fixed order `dispatch_offers -> orders -> actors` (`SELECT ... FOR UPDATE`) to avoid deadlocks.
+- Checks `assigned_rider_id IS NULL`, `offer.status == PENDING`, `offer.expires_at > now()`, and `active_order_count < capacity`.
+- Backed by partial unique index `uq_dispatch_one_accepted_per_order` as a DB-level invariant.
+- *Evidence:* G1 parallel race tests (Day 3) + G2 simulator (Day 5).
+
+### 2. What happens when a rider accepts *after* the 30-second timeout?
+- Expiry is checked using **PostgreSQL `now()`** (`expires_at > now()`), never application clock — so even before the sweeper ticks, late accepts fail cleanly with `409 OFFER_EXPIRED`.
+- Timeout sweeper marks expired `PENDING` offers `EXPIRED` and re-enqueues the order to `stream:dispatch` for the next nearest free online rider (excluding previously offered riders).
+
+### 3. How do location writes scale?
+- High-frequency pings (every 5s) go to **Redis** (`GEOADD riders:geo` + `ZADD riders:last_seen`), not PostgreSQL.
+- Tiny memory footprint (one entry overwritten per rider), O(log N) `GEOSEARCH`, single range filter for 60s offline eviction.
+- Only riders with active orders emit Pub/Sub events to SSE subscribers.
+- *At 10× scale:* shard `riders:geo` by city zone/geohash, throttle/batch updates, run stateless app replicas behind a load balancer.
+
+### 4. Security & Grounding Extras
+- **Payment webhook:** raw body bytes + HMAC-SHA256 + `MessageDigest.isEqual` (constant-time) + 300s replay window + `payment_webhook_events` dedup table.
+- **`Idempotency-Key`:** scoped to `(customer_id, key)` with SHA-256 payload hash check (`409 IDEMPOTENCY_CONFLICT` on mismatch) and DB `UNIQUE` constraint.
+- **AI support:** authorization checked before tools run; answers strictly from tool outputs (`get_order_status`, `get_order_timeline`, `get_delay_analysis`); deterministic fallback if `LLM_PROVIDER=none`.
+
+## Module Pointer Index *(Populate Days 2–5)*
+- `identity`: *(Day 2)*
+- `order`: *(Day 2)*
+- `payment`: *(Day 2)*
+- `location`: *(Day 3)*
+- `dispatch`: *(Day 3)*
+- `tracking`: *(Day 4)*
+- `support`: *(Day 4)*
+- `common` (rate limiter / errors): *(Day 2 & Day 4)*
