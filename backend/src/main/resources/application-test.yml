@@ -1,0 +1,14 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+tomato:
+  jwt:
+    expiration-seconds: 3600
+  eval:
+    hooks-enabled: true
+  rate-limit:
+    enabled: false
