@@ -35,3 +35,11 @@ Chronological record of AI-assisted work, tools/skills used, issues caught, and 
   - `order`: `OrderStatus`, `PaymentStatus`, `OrderDtos`, `OrderEntity`, `OrderStatusHistoryEntity`, `IdempotencyKeyEntity`, repositories (`findByIdForUpdate` pessimistic write lock), `OrderStateMachine`, `OrderPaymentPort`, `DispatchStreamPublisher` (after-commit Redis `XADD stream:dispatch`), `OrderService` (`TransactionTemplate` race recovery), `OrderController`.
   - Tests: `OrderLifecycleIT`, `OrderIdempotencyIT` (incl. 5-thread concurrent duplicate test colliding cleanly on `uq_idempotency_customer_key`), `OrderStateMachineIT`.
 - **Verification:** `mvn -f backend/pom.xml verify -Dmaven.repo.local=D:\.m2\repository` → **BUILD SUCCESS (17 tests, 0 failures, 0 errors, 59s)**.
+
+## Day 2 — 2026-12-23 · Slice `003-payment-webhook` (`feat/003-payment-webhook`)
+- **Workflow:** Full `intent.md` → `spec.md` → `plan.md` → Red tests (6/6 failed) → `.tests-locked` → Green → Unlock → `mvn verify` (**23/23 passed, 1m 09s**).
+- **Generated / implemented:**
+  - `payment`: `PaymentWebhookDtos`, `WebhookSignatureVerifier` (raw-body HMAC-SHA256, `MessageDigest.isEqual`, 300s replay window), `PaymentWebhookService` (transactional dedup + amount check + `OrderPaymentPort`), `PaymentWebhookController` (`@RequestBody byte[]` verified before JSON parsing).
+  - `common`: added `NoResourceFoundException` → `404 NOT_FOUND` in `GlobalExceptionHandler`.
+  - Tests: `PaymentWebhookIT` (random per-run secret via `SecureRandom`, zero hardcoded secret literals).
+- **Verification:** `mvn -f backend/pom.xml verify -Dmaven.repo.local=D:\.m2\repository` → **BUILD SUCCESS (23 tests, 0 failures, 0 errors, 1m 09s)**.
