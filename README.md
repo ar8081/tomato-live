@@ -12,7 +12,7 @@ Backend service built with **Java 21, Spring Boot 3.4, PostgreSQL 16, Redis 7, S
 ## Feature Checklist
 | ID | Feature | Status |
 |---|---|---|
-| M1 | JWT Auth, RBAC, Validation, Error Envelope, `/docs` | Planned (Day 2) |
+| M1 | JWT Auth, RBAC, Validation, Error Envelope, `/docs` | Done (`feat/001-bootstrap-and-auth`, 8/8 ITs passing) |
 | M2 | Order State Machine & `Idempotency-Key` | Planned (Day 2) |
 | M3 | Rider Locations (Redis GEO, 60s offline ZSET) | Planned (Day 3) |
 | M4 | Async Dispatch (Redis Streams, 30s timeout, 0 double assign) | Planned (Day 3) |

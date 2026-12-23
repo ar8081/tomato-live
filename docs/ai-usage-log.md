@@ -15,3 +15,15 @@ Chronological record of AI-assisted work, tools/skills used, issues caught, and 
   - Local runbook contained a contest test webhook secret literal → added `TODO-AI-DLC.md` to `.gitignore` so zero secret literals enter git history.
   - Local JDK on `PATH` is Java 25 while target stack is Java 21 LTS, and Docker Desktop is not yet installed → flagged as Day 2 prerequisites with `D:`-drive install commands to keep `C:` drive free.
 - **Human verification:** Reviewed plan artifact (`day1-implementation-plan.md`), confirmed OpenAPI field names & lock ordering before initial Day 1 commit.
+
+## Day 2 — 2026-12-23 · Slice `001-bootstrap-and-auth` (`feat/001-bootstrap-and-auth`)
+- **Workflow:** Compact `slice.md` → Red integration tests (Testcontainers Postgres 16 + Redis 7) → `.tests-locked` → Green (`common` + `identity`) → Unlock → `mvn verify` (**8/8 passed**).
+- **Generated / implemented:**
+  - `docker-compose.yml`, `backend/pom.xml` (Spring Boot 3.4.5, Java 21 release, Flyway, `springdoc-openapi` `/docs`, JJWT `0.12.6`, Testcontainers), `application.yml`, `application-test.yml`, `V1__init_schema.sql` (8 tables + 2 partial unique indexes).
+  - `common`: `ErrorCode`, `ApiError`, `ApiException`, `GlobalExceptionHandler`, `OpenApiConfig`, `ClockConfig`, `HealthController`.
+  - `identity`: `ActorRole`, `CurrentActor`, `Actor`, `ActorRepository`, `JwtService`, `JwtAuthFilter`, `SecurityConfig`, `EvalActorsDtos`, `EvalActorsService`, `EvalActorsController`.
+  - Tests: `TestcontainersBase`, `TestSecurityProbeController`, `HealthAndDocsIT`, `SecurityRbacIT`, `EvalActorsIT`, `EvalActorsDisabledIT`.
+- **Real issues caught & fixed:**
+  - Docker Engine 29.10.2 rejected Testcontainers' default Docker API `1.32` (minimum `1.40`) → added `backend/src/test/resources/docker-java.properties` with `api.version=1.44`.
+  - `@Container` on static fields stopped Postgres/Redis between test classes while Spring reused the cached `ApplicationContext` (causing `Connection refused` on `SecurityRbacIT`) → switched `TestcontainersBase` to the singleton container pattern (`static { POSTGRES.start(); REDIS.start(); }`).
+- **Verification:** `mvn -f backend/pom.xml verify -Dmaven.repo.local=D:\.m2\repository` → **BUILD SUCCESS (8 tests, 0 failures, 0 errors, 53s)**.

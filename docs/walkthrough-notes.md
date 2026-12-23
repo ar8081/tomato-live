@@ -32,11 +32,11 @@ Interview prep sheet (50% of total score = 20-minute walkthrough). Update with e
 - **AI support:** authorization checked before tools run; answers strictly from tool outputs (`get_order_status`, `get_order_timeline`, `get_delay_analysis`); deterministic fallback if `LLM_PROVIDER=none`.
 
 ## Module Pointer Index *(Populate Days 2–5)*
-- `identity`: *(Day 2)*
-- `order`: *(Day 2)*
-- `payment`: *(Day 2)*
+- `identity`: `SecurityConfig#securityFilterChain` (stateless JWT + custom JSON 401/403 handlers), `JwtAuthFilter#doFilterInternal`, `JwtService#issueToken` / `parseToken` (JJWT HS256, >=32-byte key check), `EvalActorsService#seedActors` (gated by `EVAL_HOOKS_ENABLED`, batch BCrypt hash of random UUID), `EvalActorsController#seedActors` (`POST /api/eval/actors`), `CurrentActor` record (cross-module boundary).
+- `order`: *(Day 2 — Slice 002)*
+- `payment`: *(Day 2 — Slice 003)*
 - `location`: *(Day 3)*
 - `dispatch`: *(Day 3)*
 - `tracking`: *(Day 4)*
 - `support`: *(Day 4)*
-- `common` (rate limiter / errors): *(Day 2 & Day 4)*
+- `common` (errors / OpenAPI / health): `ErrorCode`, `ApiError`, `ApiException`, `GlobalExceptionHandler`, `OpenApiConfig#tomatoOpenApi` (`bearerAuth` scheme at `/docs`), `ClockConfig#utcClock`, `HealthController#health` (`GET /api/health`).
