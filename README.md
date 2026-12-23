@@ -17,7 +17,7 @@ Backend service built with **Java 21, Spring Boot 3.4, PostgreSQL 16, Redis 7, S
 | M3 | Rider Locations (Redis GEO, 60s offline ZSET) | Planned (Day 3) |
 | M4 | Async Dispatch (Redis Streams, 30s timeout, 0 double assign) | Planned (Day 3) |
 | M5 | Live Tracking SSE & Updating ETA | Planned (Day 4) |
-| M6 | Signed, Replay-Safe, Idempotent Payment Webhook | Planned (Day 2) |
+| M6 | Signed, Replay-Safe, Idempotent Payment Webhook | Done (`feat/003-payment-webhook`, 23/23 ITs passing) |
 | M7 | Grounded AI Support & Delay Classification | Planned (Day 4) |
 | G1 | Dispatch Race Integration Tests (Testcontainers) | Planned (Day 3) |
 | G2 | Simulator (100 riders, 200–300 orders / 2 min) | Planned (Day 5) |
