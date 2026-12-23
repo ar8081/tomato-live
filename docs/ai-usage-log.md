@@ -27,3 +27,11 @@ Chronological record of AI-assisted work, tools/skills used, issues caught, and 
   - Docker Engine 29.10.2 rejected Testcontainers' default Docker API `1.32` (minimum `1.40`) → added `backend/src/test/resources/docker-java.properties` with `api.version=1.44`.
   - `@Container` on static fields stopped Postgres/Redis between test classes while Spring reused the cached `ApplicationContext` (causing `Connection refused` on `SecurityRbacIT`) → switched `TestcontainersBase` to the singleton container pattern (`static { POSTGRES.start(); REDIS.start(); }`).
 - **Verification:** `mvn -f backend/pom.xml verify -Dmaven.repo.local=D:\.m2\repository` → **BUILD SUCCESS (8 tests, 0 failures, 0 errors, 53s)**.
+
+## Day 2 — 2026-12-23 · Slice `002-orders-state-machine` (`feat/002-orders-state-machine`)
+- **Workflow:** Full `intent.md` → `spec.md` → `plan.md` → Red tests (9/9 failed) → `.tests-locked` → Green → Unlock → `mvn verify` (**17/17 passed, 59s**).
+- **Generated / implemented:**
+  - `identity`: narrow `ActorPort`, `ActorSummary`, `ActorPortService` (keeps `order` decoupled from `Actor` JPA entity).
+  - `order`: `OrderStatus`, `PaymentStatus`, `OrderDtos`, `OrderEntity`, `OrderStatusHistoryEntity`, `IdempotencyKeyEntity`, repositories (`findByIdForUpdate` pessimistic write lock), `OrderStateMachine`, `OrderPaymentPort`, `DispatchStreamPublisher` (after-commit Redis `XADD stream:dispatch`), `OrderService` (`TransactionTemplate` race recovery), `OrderController`.
+  - Tests: `OrderLifecycleIT`, `OrderIdempotencyIT` (incl. 5-thread concurrent duplicate test colliding cleanly on `uq_idempotency_customer_key`), `OrderStateMachineIT`.
+- **Verification:** `mvn -f backend/pom.xml verify -Dmaven.repo.local=D:\.m2\repository` → **BUILD SUCCESS (17 tests, 0 failures, 0 errors, 59s)**.
