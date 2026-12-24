@@ -43,3 +43,14 @@ Chronological record of AI-assisted work, tools/skills used, issues caught, and 
   - `common`: added `NoResourceFoundException` → `404 NOT_FOUND` in `GlobalExceptionHandler`.
   - Tests: `PaymentWebhookIT` (random per-run secret via `SecureRandom`, zero hardcoded secret literals).
 - **Verification:** `mvn -f backend/pom.xml verify -Dmaven.repo.local=D:\.m2\repository` → **BUILD SUCCESS (23 tests, 0 failures, 0 errors, 1m 09s)**.
+
+## Day 3 — 2026-12-24 · Slice `004-rider-locations` (`feat/004-rider-locations`)
+- **Workflow:** Compact `slice.md` → Red tests (`RiderLocationIT`, 5/5 failed with `404 NOT_FOUND`) → `.tests-locked` → Green → Unlock → `mvn verify` (**28/28 passed, 1m 18s**).
+- **Generated / implemented:**
+  - `identity`: extended `ActorPort` / `ActorPortService` with `setRiderOnline` (`AND is_online <> ?` so steady-state GPS pings avoid Postgres writes) and `markRidersOffline`.
+  - `location`: `LocationDtos`, `LocationPort` (narrow cross-module interface), `RiderLocationService` (`GEOADD riders:geo` in `(lng, lat)` order, `ZADD riders:last_seen`, `GEOSEARCH` + batched `ZMSCORE` freshness filter, `evictOfflineRiders`), `RiderLocationController` (`POST /api/riders/{id}/location`), `OfflineRiderSweeper` (`@Scheduled`).
+  - Enabled `@EnableScheduling` on `TomatoLiveApplication`.
+  - Tests: `RiderLocationIT` (5 ITs against real Testcontainers Postgres 16 + Redis 7).
+- **Issues caught & fixed:**
+  - PowerShell 5.1 split unquoted `-Dmaven.repo.local=...` on `.` → quoted `"-Dmaven.repo.local=D:\.m2\repository"`.
+- **Verification:** `mvn -f backend/pom.xml verify "-Dmaven.repo.local=D:\.m2\repository"` → **BUILD SUCCESS (28 tests, 0 failures, 0 errors, 1m 18s)**.

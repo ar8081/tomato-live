@@ -2,6 +2,8 @@ package com.tomato.identity;
 
 import com.tomato.common.ApiException;
 import com.tomato.common.ErrorCode;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -41,5 +43,23 @@ public class ActorPortService implements ActorPort {
         jdbcTemplate.update(
                 "UPDATE actors SET active_order_count = GREATEST(active_order_count - 1, 0) WHERE id = ?",
                 riderId);
+    }
+
+    @Override
+    public void setRiderOnline(UUID riderId, boolean online) {
+        jdbcTemplate.update(
+                "UPDATE actors SET is_online = ? WHERE id = ? AND is_online <> ?",
+                online, riderId, online);
+    }
+
+    @Override
+    public void markRidersOffline(Collection<UUID> riderIds) {
+        if (riderIds == null || riderIds.isEmpty()) {
+            return;
+        }
+        String placeholders = String.join(",", Collections.nCopies(riderIds.size(), "?"));
+        jdbcTemplate.update(
+                "UPDATE actors SET is_online = FALSE WHERE id IN (" + placeholders + ")",
+                riderIds.toArray());
     }
 }
