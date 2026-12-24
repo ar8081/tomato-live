@@ -15,11 +15,11 @@ Backend service built with **Java 21, Spring Boot 3.4, PostgreSQL 16, Redis 7, S
 | M1 | JWT Auth, RBAC, Validation, Error Envelope, `/docs` | Done (`feat/001-bootstrap-and-auth`, 8/8 ITs passing) |
 | M2 | Order State Machine & `Idempotency-Key` | Done (`feat/002-orders-state-machine`, 17/17 ITs passing) |
 | M3 | Rider Locations (Redis GEO, 60s offline ZSET) | Done (`feat/004-rider-locations`, 28/28 ITs passing) |
-| M4 | Async Dispatch (Redis Streams, 30s timeout, 0 double assign) | Planned (Day 3) |
+| M4 | Async Dispatch (Redis Streams, 30s timeout, 0 double assign) | Done (`feat/005-async-dispatch`, 37/37 ITs passing) |
 | M5 | Live Tracking SSE & Updating ETA | Planned (Day 4) |
 | M6 | Signed, Replay-Safe, Idempotent Payment Webhook | Done (`feat/003-payment-webhook`, 23/23 ITs passing) |
 | M7 | Grounded AI Support & Delay Classification | Planned (Day 4) |
-| G1 | Dispatch Race Integration Tests (Testcontainers) | Planned (Day 3) |
+| G1 | Dispatch Race Integration Tests (Testcontainers) | Done (`DispatchRaceIT`, 3/3 race tests passing) |
 | G2 | Simulator (100 riders, 200–300 orders / 2 min) | Planned (Day 5) |
 | Bonus | Redis Rate Limiting (`429 RATE_LIMITED`) | Planned (Day 4) |
 

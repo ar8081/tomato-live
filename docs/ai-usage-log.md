@@ -54,3 +54,14 @@ Chronological record of AI-assisted work, tools/skills used, issues caught, and 
 - **Issues caught & fixed:**
   - PowerShell 5.1 split unquoted `-Dmaven.repo.local=...` on `.` → quoted `"-Dmaven.repo.local=D:\.m2\repository"`.
 - **Verification:** `mvn -f backend/pom.xml verify "-Dmaven.repo.local=D:\.m2\repository"` → **BUILD SUCCESS (28 tests, 0 failures, 0 errors, 1m 18s)**.
+
+## Day 3 — 2026-12-24 · Slice `005-async-dispatch` (`feat/005-async-dispatch`)
+- **Workflow:** Full `intent.md` → `spec.md` → `plan.md` → Red tests (`DispatchLifecycleIT` 6 + `DispatchRaceIT` 3, **9/9 failed**) → `.tests-locked` → Green → Unlock & test-determinism polish → `mvn verify` (**37/37 passed, 1m 54s**).
+- **Generated / implemented:**
+  - `identity`: added `ActorPort#findAvailableRiderIds(Collection<UUID>)` filtering `role='RIDER' AND is_online=TRUE AND active_order_count < capacity`.
+  - `order`: added narrow `OrderDispatchPort` (`findDispatchSnapshot`) so `dispatch` never touches `OrderEntity`.
+  - `dispatch`: `DispatchDtos`, `DispatchService` (`listActiveOffers` DB-clock filter, `acceptOffer` exact `dispatch_offers → orders → actors` `FOR UPDATE` lock protocol + after-commit Pub/Sub `rider_assigned`, `tryCreateOffer` expanding `3 → 6 → 10 km` radii + `uq_dispatch_one_pending_per_order` guard, `sweepExpiredOffers` atomic `UPDATE ... RETURNING` + after-commit re-enqueue), `DispatchController`, `DispatchStreamConsumer` (`SmartLifecycle`, `XREADGROUP` on `dispatch-group`, `XACK` without `XDEL`), `DispatchTimeoutSweeper` (`@Scheduled` 5s).
+  - Tests: `DispatchLifecycleIT` (6 ITs) + `DispatchRaceIT` (3 G1 concurrency/invariant ITs) against real Testcontainers Postgres 16 + Redis 7.
+- **Issues caught & fixed:**
+  - Spotting a potential test race in `DispatchLifecycleIT#expandingRadiusFindsFartherRiderAndHandlesNoRiders` where pinging the rider before calling `createReadyOrder` let the live `DispatchStreamConsumer` race against the direct `tryCreateOffer` call → moved `pingRider` after `createReadyOrder` (after unlocking) and re-verified `DispatchLifecycleIT`.
+- **Verification:** `mvn -f backend/pom.xml verify "-Dmaven.repo.local=D:\.m2\repository"` → **BUILD SUCCESS (37 tests, 0 failures, 0 errors, 1m 54s)** + `DispatchLifecycleIT` re-run green.

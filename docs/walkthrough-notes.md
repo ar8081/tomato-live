@@ -11,10 +11,10 @@ Interview prep sheet (50% of total score = 20-minute walkthrough). Update with e
 ### 1. How do you prevent double assignment under concurrency?
 - `ACCEPTED -> READY` publishes to Redis Stream `stream:dispatch` (never assigns inline).
 - Partial unique index `uq_dispatch_one_pending_per_order` prevents parallel workers from creating duplicate active offers.
-- `acceptOffer(...)` *(class/method added on Day 3)* runs in **one PostgreSQL transaction**, locking rows in fixed order `dispatch_offers -> orders -> actors` (`SELECT ... FOR UPDATE`) to avoid deadlocks.
+- `acceptOffer(...)` (`DispatchService#acceptOffer`) runs in **one PostgreSQL transaction**, locking rows in fixed order `dispatch_offers -> orders -> actors` (`SELECT ... FOR UPDATE`) to avoid deadlocks.
 - Checks `assigned_rider_id IS NULL`, `offer.status == PENDING`, `offer.expires_at > now()`, and `active_order_count < capacity`.
 - Backed by partial unique index `uq_dispatch_one_accepted_per_order` as a DB-level invariant.
-- *Evidence:* G1 parallel race tests (Day 3) + G2 simulator (Day 5).
+- *Evidence:* `DispatchRaceIT` (3 G1 parallel race tests, 37/37 ITs passing) + G2 simulator (Day 5).
 
 ### 2. What happens when a rider accepts *after* the 30-second timeout?
 - Expiry is checked using **PostgreSQL `now()`** (`expires_at > now()`), never application clock — so even before the sweeper ticks, late accepts fail cleanly with `409 OFFER_EXPIRED`.
@@ -36,7 +36,7 @@ Interview prep sheet (50% of total score = 20-minute walkthrough). Update with e
 - `order`: `OrderController`, `OrderService#createOrder` (SHA-256 request hash + `TransactionTemplate` recovery on `uq_idempotency_customer_key` race), `OrderService#updateStatus` (pessimistic row lock `findByIdForUpdate`, atomic `active_order_count` decrement on `DELIVERED`/`CANCELLED`), `OrderStateMachine#validateTransition` (payment gate on `PLACED->ACCEPTED`, role checks, cancel rules), `DispatchStreamPublisher#publishReadyAfterCommit` (`TransactionSynchronization.afterCommit` → Redis `XADD stream:dispatch`), `OrderPaymentPort` (narrow cross-module contract for `payment`).
 - `payment`: `PaymentWebhookController#handleWebhook` (`@RequestBody byte[]` verified BEFORE JSON parse), `WebhookSignatureVerifier#verify` (HMAC-SHA256 over `"<t>.<raw body>"`, constant-time `MessageDigest.isEqual`, 300s replay check), `PaymentWebhookService#processEvent` (`ON CONFLICT (event_id) DO NOTHING` dedup + atomic rollback on amount mismatch + `OrderPaymentPort`).
 - `location`: `RiderLocationController#updateLocation` (`POST /api/riders/{id}/location`), `RiderLocationService#recordPing` (`GEOADD riders:geo lng lat`, `ZADD riders:last_seen`, zero-churn `setRiderOnline` guarded by `AND is_online <> ?`), `RiderLocationService#findNearestOnlineRiders` (`GEOSEARCH` ascending + single batched `ZMSCORE` offline filter), `RiderLocationService#evictOfflineRiders` + `OfflineRiderSweeper#sweep` (every 15s), `LocationPort` (narrow cross-module boundary).
-- `dispatch`: *(Day 3)*
+- `dispatch`: `DispatchController` (`GET /api/riders/{id}/offers`, `POST /api/riders/{id}/offers/{offerId}/accept`), `DispatchService#listActiveOffers` (PostgreSQL `expires_at > now()`), `DispatchService#acceptOffer` (fixed lock order `dispatch_offers -> orders -> actors`, capacity check/increment, `DuplicateKeyException` -> `409 ORDER_ALREADY_ASSIGNED`, after-commit Pub/Sub `rider_assigned` to `order:events:<orderId>`), `DispatchService#tryCreateOffer` (`3->6->10 km` expanding radii + `uq_dispatch_one_pending_per_order`), `DispatchService#sweepExpiredOffers` (`UPDATE ... RETURNING` + after-commit re-enqueue), `DispatchStreamConsumer` (`SmartLifecycle`, consumer group `dispatch-group`, `XACK` only), `DispatchTimeoutSweeper` (`@Scheduled` 5s).
 - `tracking`: *(Day 4)*
 - `support`: *(Day 4)*
 - `common` (errors / OpenAPI / health): `ErrorCode`, `ApiError`, `ApiException`, `GlobalExceptionHandler`, `OpenApiConfig#tomatoOpenApi` (`bearerAuth` scheme at `/docs`), `ClockConfig#utcClock`, `HealthController#health` (`GET /api/health`).
