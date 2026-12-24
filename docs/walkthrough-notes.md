@@ -34,7 +34,7 @@ Interview prep sheet (50% of total score = 20-minute walkthrough). Update with e
 ## Module Pointer Index *(Populate Days 2–5)*
 - `identity`: `SecurityConfig#securityFilterChain` (stateless JWT + custom JSON 401/403 handlers), `JwtAuthFilter#doFilterInternal`, `JwtService#issueToken` / `parseToken` (JJWT HS256, >=32-byte key check), `EvalActorsService#seedActors` (gated by `EVAL_HOOKS_ENABLED`, batch BCrypt hash of random UUID), `EvalActorsController#seedActors` (`POST /api/eval/actors`), `CurrentActor` record (cross-module boundary).
 - `order`: `OrderController`, `OrderService#createOrder` (SHA-256 request hash + `TransactionTemplate` recovery on `uq_idempotency_customer_key` race), `OrderService#updateStatus` (pessimistic row lock `findByIdForUpdate`, atomic `active_order_count` decrement on `DELIVERED`/`CANCELLED`), `OrderStateMachine#validateTransition` (payment gate on `PLACED->ACCEPTED`, role checks, cancel rules), `DispatchStreamPublisher#publishReadyAfterCommit` (`TransactionSynchronization.afterCommit` → Redis `XADD stream:dispatch`), `OrderPaymentPort` (narrow cross-module contract for `payment`).
-- `payment`: *(Day 2 — Slice 003)*
+- `payment`: `PaymentWebhookController#handleWebhook` (`@RequestBody byte[]` verified BEFORE JSON parse), `WebhookSignatureVerifier#verify` (HMAC-SHA256 over `"<t>.<raw body>"`, constant-time `MessageDigest.isEqual`, 300s replay check), `PaymentWebhookService#processEvent` (`ON CONFLICT (event_id) DO NOTHING` dedup + atomic rollback on amount mismatch + `OrderPaymentPort`).
 - `location`: *(Day 3)*
 - `dispatch`: *(Day 3)*
 - `tracking`: *(Day 4)*
