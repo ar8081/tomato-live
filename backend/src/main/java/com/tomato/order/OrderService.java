@@ -33,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
-public class OrderService implements OrderPaymentPort {
+public class OrderService implements OrderPaymentPort, OrderDispatchPort {
 
     private final OrderRepository orderRepository;
     private final OrderStatusHistoryRepository historyRepository;
@@ -152,6 +152,15 @@ public class OrderService implements OrderPaymentPort {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Order not found"));
         order.updatePaymentStatus(status, Instant.now(clock));
         orderRepository.save(order);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<DispatchOrderSnapshot> findDispatchSnapshot(UUID orderId) {
+        return orderRepository.findById(orderId)
+                .map(o -> new DispatchOrderSnapshot(
+                        o.getId(), o.getStatus(), o.getAssignedRiderId(),
+                        o.getRestaurantLat(), o.getRestaurantLng()));
     }
 
     private CreateResult createOrReplay(
