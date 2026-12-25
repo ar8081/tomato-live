@@ -65,3 +65,15 @@ Chronological record of AI-assisted work, tools/skills used, issues caught, and 
 - **Issues caught & fixed:**
   - Spotting a potential test race in `DispatchLifecycleIT#expandingRadiusFindsFartherRiderAndHandlesNoRiders` where pinging the rider before calling `createReadyOrder` let the live `DispatchStreamConsumer` race against the direct `tryCreateOffer` call → moved `pingRider` after `createReadyOrder` (after unlocking) and re-verified `DispatchLifecycleIT`.
 - **Verification:** `mvn -f backend/pom.xml verify "-Dmaven.repo.local=D:\.m2\repository"` → **BUILD SUCCESS (37 tests, 0 failures, 0 errors, 1m 54s)** + `DispatchLifecycleIT` re-run green.
+
+## Day 4 — 2026-12-25 · Slice `006-live-tracking-sse` (`feat/006-live-tracking-sse`)
+- **Workflow:** Compact `slice.md` → Red tests (`TrackingSseIT`, 4/4 failed) → `.tests-locked` → Green → Unlock → `mvn verify` (**41/41 passed, 1m 15s**).
+- **Generated / implemented:**
+  - `common`: explicit `MediaType.APPLICATION_JSON` on `GlobalExceptionHandler#handleApiException` so `Accept: text/event-stream` clients still receive JSON error envelopes.
+  - `identity`: permitted `DispatcherType.ASYNC` and `DispatcherType.ERROR` in `SecurityConfig` (avoids spurious 401/403 on SSE close and `/error` forward).
+  - `location` / `order`: immutable Spring events (`RiderLocationUpdatedEvent`, `OrderStatusChangedEvent`) + narrow `OrderTrackingPort` keeping one-way module boundaries.
+  - `tracking`: `TrackingDtos`, `EtaCalculator` (Haversine `READY: rider→rest→delivery`, `PICKED_UP: rider→delivery`), `RedisPubSubConfig` (shared `RedisMessageListenerContainer`), `TrackingEventPublisher` (`AFTER_COMMIT` status events + active-order-only location events), `TrackingSseService` (immediate `snapshot`, 15s heartbeat, terminal close), `TrackingController` (`GET /api/orders/{id}/track`).
+  - Tests: `TrackingSseIT` (4 ITs over real HTTP SSE + Redis Pub/Sub + Testcontainers).
+- **Issues caught & fixed:**
+  - During Red, unknown path `/api/orders/{id}/track` returned `401` instead of `404` because Spring forwarded to `/error` without `DispatcherType.ERROR` permitted in `SecurityConfig` → fixed cleanly alongside `DispatcherType.ASYNC`.
+- **Verification:** `mvn -f backend/pom.xml verify "-Dmaven.repo.local=D:\.m2\repository"` → **BUILD SUCCESS (41 tests, 0 failures, 0 errors, 1m 15s)**.

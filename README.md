@@ -16,7 +16,7 @@ Backend service built with **Java 21, Spring Boot 3.4, PostgreSQL 16, Redis 7, S
 | M2 | Order State Machine & `Idempotency-Key` | Done (`feat/002-orders-state-machine`, 17/17 ITs passing) |
 | M3 | Rider Locations (Redis GEO, 60s offline ZSET) | Done (`feat/004-rider-locations`, 28/28 ITs passing) |
 | M4 | Async Dispatch (Redis Streams, 30s timeout, 0 double assign) | Done (`feat/005-async-dispatch`, 37/37 ITs passing) |
-| M5 | Live Tracking SSE & Updating ETA | Planned (Day 4) |
+| M5 | Live Tracking SSE & Updating ETA | Done (`feat/006-live-tracking-sse`, 41/41 ITs passing) |
 | M6 | Signed, Replay-Safe, Idempotent Payment Webhook | Done (`feat/003-payment-webhook`, 23/23 ITs passing) |
 | M7 | Grounded AI Support & Delay Classification | Planned (Day 4) |
 | G1 | Dispatch Race Integration Tests (Testcontainers) | Done (`DispatchRaceIT`, 3/3 race tests passing) |

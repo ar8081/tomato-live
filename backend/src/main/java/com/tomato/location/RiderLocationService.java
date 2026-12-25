@@ -16,6 +16,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.geo.Distance;
 import org.springframework.data.geo.GeoResult;
 import org.springframework.data.geo.GeoResults;
@@ -36,16 +37,19 @@ public class RiderLocationService implements LocationPort {
 
     private final StringRedisTemplate redisTemplate;
     private final ActorPort actorPort;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private final long offlineThresholdMs;
 
     public RiderLocationService(
             StringRedisTemplate redisTemplate,
             ActorPort actorPort,
+            ApplicationEventPublisher eventPublisher,
             Clock clock,
             @Value("${tomato.location.offline-threshold-seconds:60}") long offlineThresholdSeconds) {
         this.redisTemplate = redisTemplate;
         this.actorPort = actorPort;
+        this.eventPublisher = eventPublisher;
         this.clock = clock;
         this.offlineThresholdMs = offlineThresholdSeconds * 1000L;
     }
@@ -72,6 +76,7 @@ public class RiderLocationService implements LocationPort {
         redisTemplate.opsForGeo().add(RIDERS_GEO_KEY, new Point(request.lng(), request.lat()), member);
         redisTemplate.opsForZSet().add(RIDERS_LAST_SEEN_KEY, member, (double) now.toEpochMilli());
         actorPort.setRiderOnline(riderId, true);
+        eventPublisher.publishEvent(new RiderLocationUpdatedEvent(riderId, request.lat(), request.lng(), now));
 
         return new RiderLocationResponse(riderId, request.lat(), request.lng(), now);
     }
