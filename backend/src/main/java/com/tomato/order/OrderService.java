@@ -24,6 +24,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -33,7 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
-public class OrderService implements OrderPaymentPort, OrderDispatchPort {
+public class OrderService implements OrderPaymentPort, OrderDispatchPort, OrderTrackingPort {
 
     private final OrderRepository orderRepository;
     private final OrderStatusHistoryRepository historyRepository;
@@ -43,6 +44,7 @@ public class OrderService implements OrderPaymentPort, OrderDispatchPort {
     private final ActorPort actorPort;
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private final TransactionTemplate txTemplate;
 
@@ -55,6 +57,7 @@ public class OrderService implements OrderPaymentPort, OrderDispatchPort {
             ActorPort actorPort,
             JdbcTemplate jdbcTemplate,
             ObjectMapper objectMapper,
+            ApplicationEventPublisher eventPublisher,
             Clock clock,
             PlatformTransactionManager txManager) {
         this.orderRepository = orderRepository;
@@ -65,6 +68,7 @@ public class OrderService implements OrderPaymentPort, OrderDispatchPort {
         this.actorPort = actorPort;
         this.jdbcTemplate = jdbcTemplate;
         this.objectMapper = objectMapper;
+        this.eventPublisher = eventPublisher;
         this.clock = clock;
         this.txTemplate = new TransactionTemplate(txManager);
     }
@@ -137,6 +141,7 @@ public class OrderService implements OrderPaymentPort, OrderDispatchPort {
         if (target == OrderStatus.READY) {
             dispatchStreamPublisher.publishReadyAfterCommit(orderId, 1);
         }
+        eventPublisher.publishEvent(new OrderStatusChangedEvent(orderId, target, order.getAssignedRiderId(), now));
         return toResponse(order);
     }
 
@@ -161,6 +166,36 @@ public class OrderService implements OrderPaymentPort, OrderDispatchPort {
                 .map(o -> new DispatchOrderSnapshot(
                         o.getId(), o.getStatus(), o.getAssignedRiderId(),
                         o.getRestaurantLat(), o.getRestaurantLng()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<TrackingOrderSnapshot> findTrackingSnapshot(UUID orderId) {
+        return orderRepository.findById(orderId)
+                .map(o -> new TrackingOrderSnapshot(
+                        o.getId(), o.getCustomerId(), o.getRestaurantId(), o.getAssignedRiderId(),
+                        o.getStatus(), o.getRestaurantLat(), o.getRestaurantLng(),
+                        o.getDeliveryLat(), o.getDeliveryLng()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TrackingOrderSnapshot> findActiveOrdersByRider(UUID riderId) {
+        return jdbcTemplate.query(
+                "SELECT id, customer_id, restaurant_id, assigned_rider_id, status, "
+                        + "restaurant_lat, restaurant_lng, delivery_lat, delivery_lng "
+                        + "FROM orders WHERE assigned_rider_id = ? AND status IN ('READY', 'PICKED_UP')",
+                (rs, rowNum) -> new TrackingOrderSnapshot(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("customer_id", UUID.class),
+                        rs.getObject("restaurant_id", UUID.class),
+                        rs.getObject("assigned_rider_id", UUID.class),
+                        OrderStatus.valueOf(rs.getString("status")),
+                        rs.getDouble("restaurant_lat"),
+                        rs.getDouble("restaurant_lng"),
+                        rs.getDouble("delivery_lat"),
+                        rs.getDouble("delivery_lng")),
+                riderId);
     }
 
     private CreateResult createOrReplay(
