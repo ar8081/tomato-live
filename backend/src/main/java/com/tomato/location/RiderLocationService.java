@@ -134,6 +134,16 @@ public class RiderLocationService implements LocationPort {
     }
 
     @Override
+    public boolean isRiderOnline(UUID riderId) {
+        Double lastSeen = redisTemplate.opsForZSet().score(RIDERS_LAST_SEEN_KEY, riderId.toString());
+        if (lastSeen == null) {
+            return false;
+        }
+        long cutoffMs = Instant.now(clock).toEpochMilli() - offlineThresholdMs;
+        return lastSeen.longValue() >= cutoffMs && getRiderLocation(riderId).isPresent();
+    }
+
+    @Override
     public int evictOfflineRiders() {
         long cutoffMs = Instant.now(clock).toEpochMilli() - offlineThresholdMs;
         Set<String> staleMembers = redisTemplate.opsForZSet()
