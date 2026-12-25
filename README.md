@@ -21,7 +21,7 @@ Backend service built with **Java 21, Spring Boot 3.4, PostgreSQL 16, Redis 7, S
 | M7 | Grounded AI Support & Delay Classification | Done (`feat/007-ai-support`, 46/46 ITs passing) |
 | G1 | Dispatch Race Integration Tests (Testcontainers) | Done (`DispatchRaceIT`, 3/3 race tests passing) |
 | G2 | Simulator (100 riders, 200–300 orders / 2 min) | Planned (Day 5) |
-| Bonus | Redis Rate Limiting (`429 RATE_LIMITED`) | Planned (Day 4) |
+| Bonus | Redis Rate Limiting (`429 RATE_LIMITED`) | Done (`feat/008-rate-limiting`, 49/49 ITs passing) |
 
 ## Environment Configuration
 Copy `.env.example` to `.env` and populate values locally (never commit `.env`). See [.env.example](.env.example) for all supported variables.
