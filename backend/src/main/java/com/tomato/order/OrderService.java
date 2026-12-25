@@ -34,7 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
-public class OrderService implements OrderPaymentPort, OrderDispatchPort, OrderTrackingPort {
+public class OrderService implements OrderPaymentPort, OrderDispatchPort, OrderTrackingPort, OrderSupportPort {
 
     private final OrderRepository orderRepository;
     private final OrderStatusHistoryRepository historyRepository;
@@ -196,6 +196,28 @@ public class OrderService implements OrderPaymentPort, OrderDispatchPort, OrderT
                         rs.getDouble("delivery_lat"),
                         rs.getDouble("delivery_lng")),
                 riderId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<SupportOrderSnapshot> findSupportSnapshot(UUID orderId) {
+        return orderRepository.findById(orderId)
+                .map(o -> new SupportOrderSnapshot(
+                        o.getId(), o.getCustomerId(), o.getRestaurantId(), o.getAssignedRiderId(),
+                        o.getStatus(), o.getPaymentStatus(), o.getTotalMinor(),
+                        o.getRestaurantLat(), o.getRestaurantLng(),
+                        o.getDeliveryLat(), o.getDeliveryLng(),
+                        o.getCreatedAt(), o.getUpdatedAt(),
+                        o.getReadyAt(), o.getPickedUpAt(), o.getDeliveredAt()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OrderTimelineEntry> findOrderTimeline(UUID orderId) {
+        return historyRepository.findByOrderIdOrderByCreatedAtAsc(orderId).stream()
+                .map(h -> new OrderTimelineEntry(
+                        h.getFromStatus(), h.getToStatus(), h.getReason(), h.getCreatedAt()))
+                .toList();
     }
 
     private CreateResult createOrReplay(

@@ -10,6 +10,8 @@ public interface LocationPort {
 
     Optional<RiderCoordinate> getRiderLocation(UUID riderId);
 
+    boolean isRiderOnline(UUID riderId);
+
     int evictOfflineRiders();
 
     record NearbyRider(UUID riderId, double distanceKm, double lat, double lng) {

@@ -39,7 +39,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
-public class DispatchService {
+public class DispatchService implements DispatchHistoryPort {
 
     public static final String DISPATCH_STREAM = "stream:dispatch";
     public static final String ORDER_EVENTS_CHANNEL_PREFIX = "order:events:";
@@ -236,6 +236,24 @@ public class DispatchService {
             }
         }
         return expired.size();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public int countExpiredOffers(UUID orderId) {
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM dispatch_offers WHERE order_id = ? AND status = 'EXPIRED'",
+                Integer.class, orderId);
+        return count != null ? count : 0;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public int countTotalOffers(UUID orderId) {
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM dispatch_offers WHERE order_id = ?",
+                Integer.class, orderId);
+        return count != null ? count : 0;
     }
 
     private UUID findBestAvailableRider(DispatchOrderSnapshot order, Set<UUID> alreadyOffered) {

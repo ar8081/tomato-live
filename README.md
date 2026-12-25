@@ -18,7 +18,7 @@ Backend service built with **Java 21, Spring Boot 3.4, PostgreSQL 16, Redis 7, S
 | M4 | Async Dispatch (Redis Streams, 30s timeout, 0 double assign) | Done (`feat/005-async-dispatch`, 37/37 ITs passing) |
 | M5 | Live Tracking SSE & Updating ETA | Done (`feat/006-live-tracking-sse`, 41/41 ITs passing) |
 | M6 | Signed, Replay-Safe, Idempotent Payment Webhook | Done (`feat/003-payment-webhook`, 23/23 ITs passing) |
-| M7 | Grounded AI Support & Delay Classification | Planned (Day 4) |
+| M7 | Grounded AI Support & Delay Classification | Done (`feat/007-ai-support`, 46/46 ITs passing) |
 | G1 | Dispatch Race Integration Tests (Testcontainers) | Done (`DispatchRaceIT`, 3/3 race tests passing) |
 | G2 | Simulator (100 riders, 200–300 orders / 2 min) | Planned (Day 5) |
 | Bonus | Redis Rate Limiting (`429 RATE_LIMITED`) | Planned (Day 4) |

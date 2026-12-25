@@ -52,4 +52,9 @@ public class OrderStatusHistoryEntity {
         this.reason = reason;
         this.createdAt = createdAt;
     }
+
+    public String getFromStatus() { return fromStatus; }
+    public String getToStatus() { return toStatus; }
+    public String getReason() { return reason; }
+    public Instant getCreatedAt() { return createdAt; }
 }

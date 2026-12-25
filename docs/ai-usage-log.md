@@ -77,3 +77,11 @@ Chronological record of AI-assisted work, tools/skills used, issues caught, and 
 - **Issues caught & fixed:**
   - During Red, unknown path `/api/orders/{id}/track` returned `401` instead of `404` because Spring forwarded to `/error` without `DispatcherType.ERROR` permitted in `SecurityConfig` → fixed cleanly alongside `DispatcherType.ASYNC`.
 - **Verification:** `mvn -f backend/pom.xml verify "-Dmaven.repo.local=D:\.m2\repository"` → **BUILD SUCCESS (41 tests, 0 failures, 0 errors, 1m 15s)**.
+
+## Day 4 — 2026-12-25 · Slice `007-ai-support` (`feat/007-ai-support`)
+- **Workflow:** Full `intent.md` → `spec.md` → `plan.md` → Red tests (`SupportAskIT`, 5/5 failed with `404 NOT_FOUND`) → `.tests-locked` → Green → Unlock → `mvn verify` (**46/46 passed, 1m 34s**).
+- **Generated / implemented:**
+  - Narrow read-only ports: `LocationPort#isRiderOnline`, `OrderSupportPort` (`findSupportSnapshot`, `findOrderTimeline`), `DispatchHistoryPort` (`countExpiredOffers`, `countTotalOffers`).
+  - `support`: `DelayReason`, `SupportDtos`, `LlmClient` (pluggable Open/Closed seam injected as `List<LlmClient>`), `DeterministicLlmClient` (`deterministic-fallback`), `DelayClassifier` (deterministic evidence-based classification persisted to `delay_classifications`), `SupportTools`, `SupportService` (pre-tool RBAC + automatic provider fallback), `SupportController` (`POST /api/support/ask`).
+  - Tests: `SupportAskIT` (5 ITs covering all 6 delay reasons, missing order honesty, pre-tool auth, and validation).
+- **Verification:** `mvn -f backend/pom.xml verify "-Dmaven.repo.local=D:\.m2\repository"` → **BUILD SUCCESS (46 tests, 0 failures, 0 errors, 1m 34s)**.
