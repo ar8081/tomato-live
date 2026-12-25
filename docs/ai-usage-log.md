@@ -85,3 +85,10 @@ Chronological record of AI-assisted work, tools/skills used, issues caught, and 
   - `support`: `DelayReason`, `SupportDtos`, `LlmClient` (pluggable Open/Closed seam injected as `List<LlmClient>`), `DeterministicLlmClient` (`deterministic-fallback`), `DelayClassifier` (deterministic evidence-based classification persisted to `delay_classifications`), `SupportTools`, `SupportService` (pre-tool RBAC + automatic provider fallback), `SupportController` (`POST /api/support/ask`).
   - Tests: `SupportAskIT` (5 ITs covering all 6 delay reasons, missing order honesty, pre-tool auth, and validation).
 - **Verification:** `mvn -f backend/pom.xml verify "-Dmaven.repo.local=D:\.m2\repository"` → **BUILD SUCCESS (46 tests, 0 failures, 0 errors, 1m 34s)**.
+
+## Day 4 — 2026-12-25 · Slice `008-rate-limiting` (`feat/008-rate-limiting`)
+- **Workflow:** Compact `slice.md` → Red tests (`RateLimitIT`, 2/3 failed returning `200` instead of `429`) → `.tests-locked` → Green → Unlock → `mvn verify` (**49/49 passed, 1m 15s**).
+- **Generated / implemented:**
+  - `common`: `RateLimitFilter` (`OncePerRequestFilter`, atomic Redis Lua script `INCR` + `PEXPIRE` + `PTTL`, `429 RATE_LIMITED` + `Retry-After`, exempts `/api/health`, `/docs`, `/swagger-ui/**`, `/v3/api-docs/**`, `/api/payments/webhook`, fail-open on Redis error).
+  - Tests: `RateLimitIT` (3 ITs with `@TestPropertySource` overriding `requests-per-minute=3`).
+- **Verification:** `mvn -f backend/pom.xml verify "-Dmaven.repo.local=D:\.m2\repository"` → **BUILD SUCCESS (49 tests, 0 failures, 0 errors, 1m 15s)**.
