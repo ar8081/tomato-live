@@ -2,9 +2,8 @@
 
 Interview prep sheet (50% of total score = 20-minute walkthrough). Update with exact Java class/method names after every slice closes.
 
-## 3-Line Submission Blurb Draft (≤ 600 chars — Interview Starts Here!)
-> *(Refine on Day 5 with real simulator numbers & live latency.)*  
-> Tomato Live is a single-city food delivery backend handling order lifecycle, async rider dispatch, live SSE tracking with ETA, signed payment webhooks, and grounded AI support. Built as a modular Java 21 + Spring Boot 3.4 monolith with PostgreSQL 16 (row locks, partial unique indexes, DB-clock offer expiry), Redis 7 (GEO, offline ZSET, Streams, Pub/Sub, rate limiting), and Testcontainers race tests. Next, I would shard Redis GEO by city zone, add multi-order route batching and surge pricing, and split dispatch workers horizontally.
+## 3-Line Submission Blurb (≤ 600 chars — Ready to Paste!)
+> Tomato Live is a single-city food delivery backend handling order lifecycle, async rider dispatch, live SSE tracking with Haversine ETA, signed payment webhooks, grounded AI support, and Redis rate limiting. Built as a modular Java 21 + Spring Boot 3.4 monolith with PostgreSQL 16 (row locks, partial unique indexes, DB-clock offer expiry), Redis 7 (GEO, offline ZSET, Streams, Pub/Sub, Lua rate limiting), and 49 Testcontainers integration tests. Next, I would shard Redis GEO by city zone, add multi-order route batching, and split dispatch workers horizontally.
 
 ## Core Judge Questions (Know Cold)
 
