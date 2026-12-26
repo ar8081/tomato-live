@@ -92,3 +92,12 @@ Chronological record of AI-assisted work, tools/skills used, issues caught, and 
   - `common`: `RateLimitFilter` (`OncePerRequestFilter`, atomic Redis Lua script `INCR` + `PEXPIRE` + `PTTL`, `429 RATE_LIMITED` + `Retry-After`, exempts `/api/health`, `/docs`, `/swagger-ui/**`, `/v3/api-docs/**`, `/api/payments/webhook`, fail-open on Redis error).
   - Tests: `RateLimitIT` (3 ITs with `@TestPropertySource` overriding `requests-per-minute=3`).
 - **Verification:** `mvn -f backend/pom.xml verify "-Dmaven.repo.local=D:\.m2\repository"` → **BUILD SUCCESS (49 tests, 0 failures, 0 errors, 1m 15s)**.
+
+## Day 5 — 2026-12-26 · Slice `009-simulator-and-deploy` (`feat/009-simulator-and-deploy`)
+- **Generated / implemented:**
+  - `scripts/simulate.mjs`: zero-dependency Node.js 20+ G2 simulator (100 moving riders, 240 orders / 120s, idempotency + HMAC webhook + SSE snapshot + grounded AI support checks, p50/p95/p99 latency report, zero double-assignment & capacity invariant assertions).
+  - `backend/Dockerfile` & `backend/.dockerignore`: multi-stage Java 21 LTS build, non-root runtime, honors `PORT`/`SERVER_PORT`, zero secrets.
+  - `render.yaml` & `docs/deployment.md`: Render Blueprint + Railway deployment guide + incognito smoke-test checklist (through Jan 31, 2027).
+  - `docs/interview-master-guide.md`: full 20-minute walkthrough script, core trade-offs, ≤ 600-char submission blurb, and module pointers.
+  - Updated `README.md` with final checklist and simulator command.
+- **Verification:** `node --check scripts/simulate.mjs` passed cleanly; full 49/49 ITs green on `main` (`c6b1483`). Docker Desktop was stopped locally during Day 5 generation — run `scripts/simulate.mjs` and deploy via `docs/deployment.md` before final submission.
