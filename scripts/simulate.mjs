@@ -98,12 +98,23 @@ async function checkSseSnapshot(orderId, token) {
       const { value, done } = await reader.read();
       if (done) break;
       buf += decoder.decode(value, { stream: true });
-      const dataLine = buf.split(/\r?\n/).find((l) => l.startsWith("data:"));
-      if (dataLine) {
-        const parsed = JSON.parse(dataLine.slice(5).trim());
-        controller.abort();
-        return parsed.event === "snapshot" && parsed.order_id === orderId;
+      // Wait for a complete SSE frame terminated by a blank line before parsing JSON.
+      const frameEnd = buf.search(/\r?\n\r?\n/);
+      if (frameEnd !== -1) {
+        const frame = buf.slice(0, frameEnd);
+        const dataLine = frame.split(/\r?\n/).find((l) => l.startsWith("data:"));
+        if (dataLine) {
+          const parsed = JSON.parse(dataLine.slice(5).trim());
+          controller.abort();
+          return parsed.event === "snapshot" && parsed.order_id === orderId;
+        }
+        buf = buf.slice(frameEnd).replace(/^\r?\n\r?\n/, "");
       }
+    }
+    const trailingData = buf.split(/\r?\n/).find((l) => l.startsWith("data:"));
+    if (trailingData) {
+      const parsed = JSON.parse(trailingData.slice(5).trim());
+      return parsed.event === "snapshot" && parsed.order_id === orderId;
     }
     return false;
   } catch {
