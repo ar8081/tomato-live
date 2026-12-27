@@ -1,0 +1,6 @@
+{$SITE_ADDRESS:13.207.45.118.sslip.io} {
+    reverse_proxy api:8080 {
+        # Disable buffering so SSE (GET /api/orders/{id}/track) streams events immediately.
+        flush_interval -1
+    }
+}
