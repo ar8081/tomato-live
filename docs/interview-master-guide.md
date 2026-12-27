@@ -8,9 +8,9 @@
 > *(Paste your live HTTPS URL and update the simulator line once you run `scripts/simulate.mjs`!)*
 
 ```
-Tomato Live is a single-city food delivery backend handling order lifecycle, async rider dispatch, live SSE tracking with Haversine ETA, signed payment webhooks, grounded AI support, and Redis rate limiting. Built as a modular Java 21 + Spring Boot 3.4 monolith with PostgreSQL 16 (row locks, partial unique indexes, DB-clock offer expiry), Redis 7 (GEO, offline ZSET, Streams, Pub/Sub, Lua rate limiting), and 49 Testcontainers integration tests. Next, I would shard Redis GEO by city zone, add multi-order route batching, and split dispatch workers horizontally.
+Tomato Live is a food delivery backend with async rider dispatch, live SSE tracking + ETA, signed payment webhooks, grounded AI support, and Redis Lua rate limiting. Built as a Java 21 + Spring Boot 3.4 modular monolith with PostgreSQL 16 (row locks, partial unique indexes, DB-clock expiry) and Redis 7 (GEO, ZSET, Streams, Pub/Sub), deployed live on AWS EC2 with Caddy HTTPS. Verified by 49 Testcontainers ITs and a live 100-rider / 300-order simulator (300/300 delivered, 0 violations, p50 create 65ms, dispatch 727ms). Next: geohash sharding, transactional outbox, and route batching.
 ```
-*(Length: 564 chars — fits under the 600-char limit!)*
+*(Length: 576 chars — fits under the 600-char limit!)*
 
 ---
 
