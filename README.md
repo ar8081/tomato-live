@@ -10,7 +10,6 @@ Backend service built with **Java 21, Spring Boot 3.4, PostgreSQL 16, Redis 7, S
 - **OpenAPI Contract:** [api/tomato-openapi.yaml](api/tomato-openapi.yaml)
 - **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)
 - **Deployment Guide:** [docs/deployment.md](docs/deployment.md)
-- **20-Min Interview Master Guide:** [docs/interview-master-guide.md](docs/interview-master-guide.md)
 - **AI Usage Log:** [docs/ai-usage-log.md](docs/ai-usage-log.md)
 
 ## Feature Checklist

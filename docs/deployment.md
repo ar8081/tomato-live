@@ -1,57 +1,54 @@
-# Live HTTPS Deployment Guide — Tomato Live
+# Deployment Guide — Tomato Live (AWS EC2 + Docker Compose + Caddy)
 
-Goal: deploy Tomato Live publicly over HTTPS (verified in incognito mode through **January 31, 2027**).
+Live deployment runs on a single **Ubuntu 24.04/26.04 EC2 instance** (`t3.small`, 2 GB RAM + 2 GB swap) using [docker-compose.prod.yml](../docker-compose.prod.yml) and [Caddyfile](../Caddyfile).
 
-## Option A — Render (Blueprint, ~10 minutes)
-1. Push `main` to GitHub (all PRs #1–#9 merged).
-2. Go to [render.com](https://render.com) → **New → Blueprint** → connect `ar8081/tomato-live`.
-3. Render reads [render.yaml](../render.yaml) and provisions:
-   - `tomato-live-db` (PostgreSQL 16)
-   - `tomato-live-redis` (Redis-compatible Key Value)
-   - `tomato-live-api` (Docker build from `backend/Dockerfile`, health check `/api/health`)
-4. **One manual env var check:**
-   - Set **`PAYMENT_WEBHOOK_SECRET`** in `tomato-live-api` Environment (never commit this value).
-   - **Important for JDBC URL:** Render's `connectionString` starts with `postgres://...`; Spring Boot JDBC expects **`jdbc:postgresql://<host>:<port>/<db>`**. If startup logs show a JDBC URL format error, replace `DB_URL` with `jdbc:postgresql://<host>:5432/tomato_live` using the database's Internal Host from the Render dashboard!
-   - Confirm **`JWT_SECRET`** is >= 32 characters (Render's `generateValue: true` generates a strong random secret automatically).
-   - Keep **`EVAL_HOOKS_ENABLED=true`** during evaluation so judges can seed actors via `POST /api/eval/actors`.
-5. Wait for **Live** status (~3–4 min on first Docker build).
+- **Public URL:** `https://13.207.45.118.sslip.io`
+- **Swagger UI:** `https://13.207.45.118.sslip.io/docs`
+- **OpenAPI JSON:** `https://13.207.45.118.sslip.io/v3/api-docs`
+- **Health Check:** `https://13.207.45.118.sslip.io/api/health`
 
-## Option B — Railway (~5 minutes)
-1. Go to [railway.app](https://railway.app) → **New Project → Deploy from GitHub repo** (`ar8081/tomato-live`).
-2. Add **PostgreSQL** and **Redis** plugins in the same project.
-3. On the API service, set **Root Directory = `backend`** (auto-detects `backend/Dockerfile`).
-4. Set environment variables:
-   - `DB_URL=jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}`
-   - `DB_USERNAME=${{Postgres.PGUSER}}`
-   - `DB_PASSWORD=${{Postgres.PGPASSWORD}}`
-   - `REDIS_HOST=${{Redis.REDISHOST}}`
-   - `REDIS_PORT=${{Redis.REDISPORT}}`
-   - `REDIS_PASSWORD=${{Redis.REDISPASSWORD}}`
-   - `JWT_SECRET=<random 48+ char string>`
-   - `PAYMENT_WEBHOOK_SECRET=<your webhook secret>`
-   - `EVAL_HOOKS_ENABLED=true`
-   - `LLM_PROVIDER=none`
-   - `RATE_LIMIT_ENABLED=true`
-   - `RATE_LIMIT_REQUESTS_PER_MINUTE=120`
-5. Generate a public HTTPS domain under **Settings → Networking**.
+## Services & Ports
+Only ports **`80`** and **`443`** are exposed publicly (via Caddy). PostgreSQL (`5432`), Redis (`6379`), and the Spring Boot API (`8080`) stay strictly internal on the Docker bridge network.
 
-## Incognito Verification Checklist (Run Before Submitting!)
-Replace `<LIVE_URL>` with your deployed `https://...` URL:
+| Service | Image / Build | Purpose |
+|---|---|---|
+| `caddy` | `caddy:2-alpine` | Automatic Let's Encrypt HTTPS + reverse proxy (`flush_interval -1` for unbuffered SSE) |
+| `api` | `./backend/Dockerfile` | Java 21 + Spring Boot 3.4 modular monolith (non-root runtime) |
+| `postgres` | `postgres:16-alpine` | ACID source of truth (orders, payments, dispatch offers, Flyway V1) |
+| `redis` | `redis:7-alpine` | GEO index, `last_seen` ZSET, `stream:dispatch`, Pub/Sub, rate limiting |
 
-```powershell
-# 1. Health check
-curl.exe -i "<LIVE_URL>/api/health"
+## Security Group Inbound Rules
+- `22/tcp` (SSH) — restrict to **My IP**
+- `80/tcp` (HTTP) — `0.0.0.0/0` (Let's Encrypt challenge + HTTPS redirect)
+- `443/tcp` (HTTPS) — `0.0.0.0/0`
 
-# 2. Swagger UI & OpenAPI JSON (open /docs in an incognito browser tab too!)
-curl.exe -I "<LIVE_URL>/docs"
-curl.exe -s "<LIVE_URL>/v3/api-docs" | Select-Object -First 1
+## Server Setup & Deploy
+```bash
+# 1. Clone repo on the server
+git clone https://github.com/ar8081/tomato-live.git /opt/tomato-live
+cd /opt/tomato-live
 
-# 3. Smoke-test G2 simulator against live URL (smaller burst for free tier)
-$env:PAYMENT_WEBHOOK_SECRET = "<your-live-webhook-secret>"
-node scripts/simulate.mjs --base-url "<LIVE_URL>" --riders 25 --orders 40 --duration-sec 30
+# 2. Create .env (chmod 600 — never commit!)
+# Populate DB_USERNAME, DB_PASSWORD, JWT_SECRET (>= 32 chars),
+# PAYMENT_WEBHOOK_SECRET, EVAL_HOOKS_ENABLED=true,
+# LLM_PROVIDER=none, RATE_LIMIT_ENABLED=true, RATE_LIMIT_REQUESTS_PER_MINUTE=600,
+# SITE_ADDRESS=<public-ip>.sslip.io
+
+# 3. Build and start stack
+sudo docker compose -f docker-compose.prod.yml up -d --build
+sudo docker compose -f docker-compose.prod.yml ps
 ```
 
-## Notes for Free-Tier Stability
-- Render free web services sleep after 15 minutes of inactivity (~30–50s cold start). Open `<LIVE_URL>/api/health` once before your walkthrough call so it's warm!
-- Redis free Key Value is ephemeral — riders restore `riders:geo` automatically on their next 5s ping.
-- **Never commit** `.env`, `JWT_SECRET`, `DB_PASSWORD`, or `PAYMENT_WEBHOOK_SECRET`.
+## Smoke-Test & G2 Simulator Check
+```powershell
+curl.exe -i "https://13.207.45.118.sslip.io/api/health"
+curl.exe -I "https://13.207.45.118.sslip.io/docs"
+
+$env:PAYMENT_WEBHOOK_SECRET = "<your-webhook-secret>"
+node scripts/simulate.mjs --base-url "https://13.207.45.118.sslip.io" --riders 100 --orders 300 --duration-sec 120
+```
+
+## Maintenance
+- **Update deploy:** `cd /opt/tomato-live && git pull && sudo docker compose -f docker-compose.prod.yml up -d --build api`
+- **Logs:** `sudo docker compose -f docker-compose.prod.yml logs -f api`
+- **After evaluation ends (post Jan 31, 2027):** stop or terminate the EC2 instance in AWS Console to avoid ongoing billing.
